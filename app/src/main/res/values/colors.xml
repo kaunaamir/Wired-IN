@@ -1,0 +1,11 @@
+<resources>
+    <color name="wired_black">#FF000000</color>
+    <color name="wired_white">#FFFFFFFF</color>
+    <color name="wired_blue">#FF3B9DFF</color>
+    <color name="wired_blue_dim">#FF1F5C99</color>
+    <color name="wired_gauge_inactive">#FF2A2E33</color>
+    <color name="wired_green">#FF3ED66B</color>
+    <color name="wired_grey_pill">#33FFFFFF</color>
+    <color name="wired_card_bg">#FF0A0C0E</color>
+    <color name="wired_divider">#22FFFFFF</color>
+</resources>

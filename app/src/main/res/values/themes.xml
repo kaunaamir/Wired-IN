@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.WiredIn" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/wired_black</item>
+        <item name="android:statusBarColor">@color/wired_black</item>
+        <item name="android:navigationBarColor">@color/wired_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>
