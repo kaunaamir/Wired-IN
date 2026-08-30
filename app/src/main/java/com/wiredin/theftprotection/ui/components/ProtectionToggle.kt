@@ -1,36 +1,34 @@
 package com.wiredin.theftprotection.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.wiredin.theftprotection.ui.theme.WiredWhite
 
 /**
- * Pill-style sliding switch, translated from a supplied CSS reference design: a dark gradient
- * track with a lighter gradient knob that slides between left (off) and right (on), flanked by
- * small red/green status LEDs that swap color with the toggle state - red (off) on the left,
- * green (on) on the right, both dimmed to grey on the inactive side. Real, interactive control
- * wired to the protection engine, same as before - only the visual design changed.
+ * Custom-drawn pixel-styled battery/switch control - deliberately NOT androidx Switch.
+ * Shape: a thick white pixel-stepped outer outline (like a stylized battery), with a
+ * filled white block on the trailing edge (the "battery nub"), matching the reference art.
+ * When enabled=true, shows "ENABLED" left-aligned inside the outline with the white block
+ * on the right. Tapping toggles protection - this is a real interactive control wired to
+ * the protection engine, not a static image.
  */
 @Composable
 fun ProtectionToggle(
@@ -38,74 +36,61 @@ fun ProtectionToggle(
     onToggle: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val trackWidth = 120.dp
-    val trackHeight = 48.dp
-    val knobWidth = 53.dp
-    val knobHeight = 38.dp
-    val knobInset = 3.dp
-
-    val knobOffset by animateDpAsState(
-        targetValue = if (enabled) (trackWidth - knobWidth - knobInset) else knobInset,
-        animationSpec = tween(220),
-        label = "knobOffset"
-    )
-
-    val leftDotColor by animateColorAsState(
-        targetValue = if (enabled) Color(0xFF6E6E6E) else Color(0xFFFF3A3A),
-        label = "leftDot"
-    )
-    val rightDotColor by animateColorAsState(
-        targetValue = if (enabled) Color(0xFF7CFC7C) else Color(0xFF4A4A4A),
-        label = "rightDot"
-    )
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Box(
         modifier = modifier
+            .width(220.dp)
+            .height(90.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onToggle(!enabled) },
+        contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
-        StatusLed(color = leftDotColor, modifier = Modifier.padding(end = 8.dp))
+        Canvas(modifier = Modifier.width(220.dp).height(90.dp)) {
+            val strokeWidth = 6.dp.toPx()
+            val step = 10.dp.toPx() // pixel "notch" size for stepped corners
+            val w = size.width
+            val h = size.height
 
-        Box(
-            modifier = Modifier
-                .width(trackWidth)
-                .height(trackHeight)
-                .clip(RoundedCornerShape(30.dp))
-                .background(
-                    Brush.verticalGradient(listOf(Color(0xFF262626), Color(0xFF141414)))
-                )
-                .border(1.dp, Color(0xFF3A3A3A).copy(alpha = 0.4f), RoundedCornerShape(30.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { onToggle(!enabled) }
-        ) {
-            Box(
-                modifier = Modifier
-                    .padding(start = knobOffset, top = knobInset)
-                    .width(knobWidth)
-                    .height(knobHeight)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(
-                        Brush.verticalGradient(listOf(Color(0xFF585858), Color(0xFF2B2B2B)))
-                    )
-                    .border(1.dp, Color(0xFF1A1A1A), RoundedCornerShape(30.dp))
+            // Outer pixel-stepped rectangle outline (battery body), built from straight
+            // segments only (no rounded corners) to match the blocky pixel-art look.
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(step, 0f)
+                lineTo(w - step, 0f)
+                lineTo(w - step, step)
+                lineTo(w, step)
+                lineTo(w, h - step)
+                lineTo(w - step, h - step)
+                lineTo(w - step, h)
+                lineTo(step, h)
+                lineTo(step, h - step)
+                lineTo(0f, h - step)
+                lineTo(0f, step)
+                lineTo(step, step)
+                close()
+            }
+            drawPath(path, color = WiredWhite, style = Stroke(width = strokeWidth))
+
+            // Filled trailing "nub" block representing the battery terminal / enabled marker.
+            val nubWidth = w * 0.24f
+            drawRect(
+                color = WiredWhite,
+                topLeft = Offset(w - nubWidth - strokeWidth, strokeWidth * 1.6f),
+                size = Size(nubWidth, h - strokeWidth * 3.2f)
             )
         }
 
-        StatusLed(color = rightDotColor, modifier = Modifier.padding(start = 8.dp))
+        androidx.compose.material3.Text(
+            text = if (enabled) "ENABLED" else "DISABLED",
+            color = WiredWhite,
+            style = TextStyle(
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+                letterSpacing = 2.sp,
+                textAlign = TextAlign.Center
+            ),
+            modifier = Modifier.padding(start = 4.dp, end = 44.dp)
+        )
     }
-}
-
-@Composable
-private fun StatusLed(color: Color, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(10.dp)
-            .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(color, color.copy(alpha = 0.55f))
-                )
-            )
-    )
 }
